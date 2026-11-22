@@ -1,5 +1,10 @@
 #include "platform_includes.h"
+#include "pico.h"
+#if PICO_RP2040
 #include "RP2040.h"
+#else
+#include "RP2350.h"
+#endif
 #include "codal_target_hal.h"
 #include "CodalDmesg.h"
 #include "CodalCompat.h"
@@ -39,6 +44,15 @@ void target_disable_irq()
     irq_disabled++;
     // this used to disable here, only if irq_disabled==1 - this was a race
 }
+
+#if !PICO_RP2040
+// Armv8-M stack limit: all fibers run on the CODAL stack (their stacks are copied in and out on context switch), so
+// set the limit to its bottom so that an overflow faults instead of silently corrupting the heap right below it.
+__attribute__((constructor(101))) static void codal_set_stack_limit()
+{
+    __set_MSPLIM(DEVICE_STACK_BASE - DEVICE_STACK_SIZE);
+}
+#endif
 
 void target_wait_for_event()
 {
@@ -125,6 +139,10 @@ struct PROCESSOR_TCB
     uint32_t SP;
     uint32_t LR;
     uint32_t stack_base;
+#if defined(__ARM_FP)
+    // callee saved FPU registers (Cortex-M33), see CortexContextSwitch.S
+    uint32_t S16_S31[16];
+#endif
 };
 
 PROCESSOR_WORD_TYPE fiber_initial_stack_base()
