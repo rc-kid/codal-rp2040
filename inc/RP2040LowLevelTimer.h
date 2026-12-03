@@ -2,7 +2,12 @@
 #define RP2040_LOW_LEVEL_TIMER_H
 
 #include "LowLevelTimer.h"
+#include "pico.h"
+#if PICO_RP2040
 #include "RP2040.h"
+#else
+#include "RP2350.h"
+#endif
 #include "hardware/structs/timer.h"
 
 #define TIMER_CHANNEL_COUNT 4
