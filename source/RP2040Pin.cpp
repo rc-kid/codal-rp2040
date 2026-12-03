@@ -84,12 +84,16 @@ COPY void gpio_set_function_(uint gpio, gpio_function_t fn)
     // Zero all fields apart from fsel; we want this IO to do what the peripheral tells it.
     // This doesn't affect e.g. pullup/pulldown, as these are in pad controls.
     io_bank0_hw->io[gpio].ctrl = fn << IO_BANK0_GPIO0_CTRL_FUNCSEL_LSB;
+#if !PICO_RP2040
+    // Remove pad isolation now that the correct peripheral is in control of the pad
+    hw_clear_bits(&pads_bank0_hw->io[gpio], PADS_BANK0_GPIO0_ISO_BITS);
+#endif
 }
 
 COPY void gpio_init(uint gpio)
 {
-    sio_hw->gpio_oe_clr = 1ul << gpio;
-    sio_hw->gpio_clr = 1ul << gpio;
+    gpio_set_dir(gpio, GPIO_IN);
+    gpio_put(gpio, 0);
     gpio_set_function_(gpio, GPIO_FUNC_SIO);
 }
 
@@ -698,13 +702,13 @@ int RP2040Pin::eventOn(int eventType)
 REAL_TIME_FUNC
 int RP2040Pin::getAndSetDigitalValue(int value)
 {
-    uint32_t mask = 1 << name;
+    uint64_t mask = 1ull << name;
 
     gpio_put(name, value);
     if (value == 0)
-        gpio_set_dir_out_masked(gpio_get_all() & mask);
+        gpio_set_dir_out_masked64(gpio_get_all64() & mask);
     else
-        gpio_set_dir_out_masked((gpio_get_all() & mask) ^ mask);
+        gpio_set_dir_out_masked64((gpio_get_all64() & mask) ^ mask);
 
     return gpio_is_dir_out(name) ? DEVICE_OK : DEVICE_BUSY;
 }

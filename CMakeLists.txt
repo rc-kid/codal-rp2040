@@ -9,11 +9,17 @@ RECURSIVE_FIND_DIR(TOP_LEVEL_INCLUDE_DIRS "${CMAKE_CURRENT_SOURCE_DIR}/inc" "*.h
 RECURSIVE_FIND_FILE(TOP_LEVEL_SOURCE0 "${CMAKE_CURRENT_SOURCE_DIR}/source" "*.cpp")
 RECURSIVE_FIND_FILE(TOP_LEVEL_SOURCE1 "${CMAKE_CURRENT_SOURCE_DIR}/source" "*.c")
 
-list(APPEND TOP_LEVEL_SOURCE0 "asm/CortexContextSwitch.s")
+list(APPEND TOP_LEVEL_SOURCE0 "asm/CortexContextSwitch.S")
 
 set(PICO_SDK_PATH "${CMAKE_CURRENT_SOURCE_DIR}/pico-sdk")
-set(PICO_PLATFORM "rp2040")
-set(PICO_BOARD "pico")
+# The chip and board are selected by the codal target via "cmake_definitions" in its target.json, i.e. PICO_PLATFORM
+# rp2040 or rp2350-arm-s and PICO_BOARD (pico, pico2, none, ...). The defaults are kept compatible with codal-pi-pico.
+if (NOT PICO_PLATFORM)
+    set(PICO_PLATFORM "rp2040")
+endif()
+if (NOT PICO_BOARD)
+    set(PICO_BOARD "pico")
+endif()
 set(PICO_CONFIG_HEADER_FILES "${CMAKE_CURRENT_SOURCE_DIR}/inc/sdk_config.h")
 # codal-core provides malloc & friends, do not let pico-sdk wrap them
 set(SKIP_PICO_MALLOC 1)
@@ -38,12 +44,16 @@ set(TARGET_DEPS
     hardware_regs
     hardware_structs
     hardware_exception
-    hardware_divider
     hardware_timer
     pico_platform
     pico_runtime
     pico_float
     pico_double)
+
+# the hardware divider exists on RP2040 only
+if (PICO_RP2040)
+    list(APPEND TARGET_DEPS hardware_divider)
+endif()
 
 # create our target
 add_library(codal-rp2040 ${TOP_LEVEL_SOURCE} ${TOP_LEVEL_SOURCE0} ${TOP_LEVEL_SOURCE1})

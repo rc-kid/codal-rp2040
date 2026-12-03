@@ -6,8 +6,8 @@
 #include "hardware/dma.h"
 #include "hardware/irq.h"
 
-static DMAHandler dmaHandler[12]; // max channel 12
-static DMAHandler dmaHandler_low[12]; // max channel 12
+static DMAHandler dmaHandler[NUM_DMA_CHANNELS];
+static DMAHandler dmaHandler_low[NUM_DMA_CHANNELS];
 
 REAL_TIME_FUNC
 void isr_dma_0()
@@ -15,7 +15,7 @@ void isr_dma_0()
     uint mask = dma_hw->ints0;
     // write to clear
     dma_hw->ints0 = mask;
-    for (uint8_t ch = 0; ch < 12; ch++)
+    for (uint8_t ch = 0; ch < NUM_DMA_CHANNELS; ch++)
     {
         if ((1 << ch) & mask)
         {
@@ -34,7 +34,7 @@ void isr_dma_1()
     uint mask = dma_hw->ints1;
     // write to clear
     dma_hw->ints1 = mask;
-    for (uint8_t ch = 0; ch < 12; ch++)
+    for (uint8_t ch = 0; ch < NUM_DMA_CHANNELS; ch++)
     {
         if ((1 << ch) & mask)
         {
@@ -50,7 +50,7 @@ void isr_dma_1()
 REAL_TIME_FUNC
 void DMA_SetChannelCallback(uint8_t channel, DMAChannelCallback handler, void *context)
 {
-    if (channel >= 12)
+    if (channel >= NUM_DMA_CHANNELS)
         return;
     dmaHandler[channel].handler = handler;
     dmaHandler[channel].context = context;
@@ -63,7 +63,7 @@ void DMA_SetChannelCallback(uint8_t channel, DMAChannelCallback handler, void *c
 REAL_TIME_FUNC
 void DMA_SetChannelCallback_lowpri(uint8_t channel, DMAChannelCallback handler, void *context)
 {
-    if (channel >= 12)
+    if (channel >= NUM_DMA_CHANNELS)
         return;
     dmaHandler_low[channel].handler = handler;
     dmaHandler_low[channel].context = context;

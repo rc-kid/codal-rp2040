@@ -63,7 +63,11 @@ void usb_configure(uint8_t numEndpoints)
 
 // Clear any previous state in dpram just in case
 #pragma GCC diagnostic ignored "-Wclass-memaccess"
+#if PICO_RP2040
     memset(usb_hw, 0, sizeof(*usb_hw));
+#endif
+    // (not on RP2350: there usb_hw also covers USBPHY_TRIM and LINESTATE_TUNING, zeroing them would destroy the factory
+    // trim values; the block reset above restores all other registers anyway)
     memset(usb_dpram, 0, sizeof(*usb_dpram));
 
     ram_irq_set_priority(USBCTRL_IRQ, 1 << 6);
@@ -76,7 +80,8 @@ void usb_configure(uint8_t numEndpoints)
     // Force VBUS detect so the device thinks it is plugged into a host
     usb_hw->pwr = USB_USB_PWR_VBUS_DETECT_BITS | USB_USB_PWR_VBUS_DETECT_OVERRIDE_EN_BITS;
 
-    // Enable the USB controller in device mode.
+    // Enable the USB controller in device mode. On RP2350 this also clears PHY_ISO (resets to 1), which connects the
+    // controller to the PHY.
     usb_hw->main_ctrl = USB_MAIN_CTRL_CONTROLLER_EN_BITS;
 
     // Enable interrupts for when a buffer is done, when the bus is reset,

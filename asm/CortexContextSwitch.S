@@ -22,7 +22,14 @@
 @ DEALINGS IN THE SOFTWARE.
 
     .syntax unified
+#if defined(__ARM_FP)
+@ Cores with FPU (RP2350's Cortex-M33): the callee saved FPU registers S16-S31 are part of the context as well, they are
+@ stored in the TCB right after the stack_base (offset 64).
+    .cpu cortex-m33
+    .fpu fpv5-sp-d16
+#else
     .cpu cortex-m0
+#endif
     .thumb
     .text
     .align 2
@@ -80,6 +87,10 @@ swap_context:
     STR     R6, [R0,#52]
     MOV     R4, LR
     STR     R4, [R0,#56]
+#if defined(__ARM_FP)
+    ADD     R4, R0, #64
+    VSTMIA  R4, {S16-S31}
+#endif
 
 store_context_complete:
     @ Finally, Copy the stack. We do this to reduce RAM footprint, as stack is usually very small at the point
@@ -131,6 +142,10 @@ restore_stack:
     BNE     restore_stack
 
 restore_stack_complete:
+#if defined(__ARM_FP)
+    ADD     R4, R2, #64
+    VLDMIA  R4, {S16-S31}
+#endif
     LDR     R4, [R2, #48]
     MOV     R12, R4
     LDR     R4, [R2, #44]
@@ -191,6 +206,10 @@ save_context:
     STR     R6, [R0,#52]
     MOV     R4, LR
     STR     R4, [R0,#56]
+#if defined(__ARM_FP)
+    ADD     R4, R0, #64
+    VSTMIA  R4, {S16-S31}
+#endif
 
     @ Finally, Copy the stack. We do this to reduce RAM footprint, as stackis usually very small at the point
     @ of sceduling, but we need a lot of capacity for interrupt handling and other functions.
@@ -252,6 +271,10 @@ save_register_context:
     STR     R4, [R0,#52]
     MOV     R4, LR
     STR     R4, [R0,#56]
+#if defined(__ARM_FP)
+    ADD     R4, R0, #64
+    VSTMIA  R4, {S16-S31}
+#endif
 
     @ Restore scratch registers.
     LDR     R4, [R0, #16]
@@ -270,6 +293,11 @@ restore_register_context:
     MOV     LR, R4
     LDR     R4, [R0, #52]
     MOV     SP, R4
+
+#if defined(__ARM_FP)
+    ADD     R4, R0, #64
+    VLDMIA  R4, {S16-S31}
+#endif
 
     @ High registers...
     LDR     R4, [R0, #48]
